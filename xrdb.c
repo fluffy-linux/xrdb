@@ -230,7 +230,7 @@ AppendToBuffer(Buffer *b, const char *str, size_t len)
             fatal("%s: Can't allocate memory in %s\n", ProgramName, __func__);
         b->room *= 2;
     }
-    strncpy(b->buff + b->used, str, len);
+    memcpy(b->buff + b->used, str, len);
     b->used += len;
 }
 
