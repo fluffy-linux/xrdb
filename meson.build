@@ -25,7 +25,7 @@
 project(
   'xrdb',
   'c',
-  version: '1.2.2',
+  version: '1.2.3',
   license: 'MIT-open-group AND HPND-DEC',
   license_files: 'COPYING',
   meson_version: '>= 1.1.0',
