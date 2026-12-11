@@ -31,6 +31,8 @@ project(
   meson_version: '>= 1.1.0',
 )
 
+fs = import('fs')
+
 conf = configuration_data()
 package_string = ' '.join(meson.project_name(), meson.project_version())
 conf.set_quoted('PACKAGE_STRING', package_string)
@@ -86,14 +88,26 @@ endforeach
 # in Imake config files for each OS
 cpp = get_option('cpp')
 if cpp == ''
-  # check $PATH first
-  cpp = find_program('cpp', required: false)
-  if not cpp.found()
-    cpp = find_program('cpp', required: true,
-      dirs: ['/bin', '/usr/bin', '/usr/lib', '/usr/libexec', '/usr/ccs/lib',
-             '/usr/ccs/lbin', '/lib'])
+  # find_program('cpp') must not be used here: 'cpp' is Meson's name for the C++
+  # compiler, so a [binaries] entry or $CXX takes precedence over the PATH search
+  # and the lookup can return e.g. clang++ (mesonbuild/meson#8434).  Search by hand.
+  cpp_path = ''
+  r = run_command('sh', '-c', 'command -v cpp', check: false)
+  if r.returncode() == 0
+    cpp_path = r.stdout().strip()
   endif
-  cpp_path = cpp.full_path()
+  if cpp_path == ''
+    foreach d : ['/bin', '/usr/bin', '/usr/lib', '/usr/libexec', '/usr/ccs/lib',
+                 '/usr/ccs/lbin', '/lib']
+      if cpp_path == '' and fs.is_file(d / 'cpp')
+        cpp_path = d / 'cpp'
+      endif
+    endforeach
+  endif
+  if cpp_path == ''
+    error('cpp not found: use -Dcpp=/path/to/cpp')
+  endif
+  cpp = cpp_path
 else
   cpp_path = cpp.replace(',', '","')
 endif
